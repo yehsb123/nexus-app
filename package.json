@@ -1,0 +1,48 @@
+{
+  "name": "nexus",
+  "version": "1.0.0",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win"
+  },
+  "author": "예성빈",
+  "description": "Nexus - 개인 대시보드",
+  "dependencies": {
+    "@phosphor-icons/web": "^2.1.2",
+    "@tabler/icons-webfont": "^3.44.0",
+    "canvas": "^3.2.3",
+    "googleapis": "^171.4.0",
+    "lucide-static": "^1.16.0",
+    "node-pty": "^1.1.0",
+    "xlsx": "^0.18.5",
+    "xterm": "^5.3.0",
+    "xterm-addon-fit": "^0.8.0"
+  },
+  "devDependencies": {
+    "electron": "^41.3.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.nexus.dashboard",
+    "productName": "Nexus",
+    "win": {
+      "target": "dir",
+      "icon": "icon.ico"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "term-worker.js",
+      "index.html",
+      "icon.ico",
+      "icon.png",
+      "node_modules/**/*"
+    ],
+    "portable": {
+      "artifactName": "Nexus.exe"
+    },
+    "npmRebuild": false,
+    "asar": false
+  }
+}
