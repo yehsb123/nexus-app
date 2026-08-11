@@ -403,6 +403,7 @@ a{color:var(--accent);text-decoration:none}
     <div class="sb-section-body" id="todoBody" style="padding:0 8px 4px">
       <button onclick="createDailyTodo()" style="width:100%;padding:6px 10px;border-radius:6px;border:1px dashed var(--border);background:none;color:var(--accent);cursor:pointer;font-size:11px;text-align:left;display:flex;align-items:center;gap:6px;transition:all .12s"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg> <span>오늘 할 일</span></button>
       <button onclick="openRecurM()" style="width:100%;padding:6px 10px;border-radius:6px;border:1px dashed var(--border);background:none;color:var(--purple);cursor:pointer;font-size:11px;text-align:left;display:flex;align-items:center;gap:6px;transition:all .12s;margin-top:4px">🔁 <span>반복 할일 관리</span></button>
+      <button onclick="openMeetingM()" style="width:100%;padding:6px 10px;border-radius:6px;border:1px dashed var(--border);background:none;color:var(--warn);cursor:pointer;font-size:11px;text-align:left;display:flex;align-items:center;gap:6px;transition:all .12s;margin-top:4px">🤝 <span>회의 기록</span></button>
       <div id="todoQuickList" style="margin-top:2px"></div>
     </div>
   </div>
@@ -456,6 +457,7 @@ a{color:var(--accent);text-decoration:none}
 <div class="ctx-menu" id="ctxMenu" style="display:none"></div>
 <div class="modal-bg" id="evtModal"><div class="modal" id="evtForm"></div></div>
 <div class="modal-bg" id="recurModal"><div class="modal" id="recurForm"></div></div>
+<div class="modal-bg" id="meetModal"><div class="modal" id="meetForm"></div></div>
 <div class="modal-bg" id="icoModal"><div class="modal" style="max-width:420px"><h3>아이콘 선택</h3><div class="ico-grid" id="icoGrid"></div></div></div>
 <div class="modal-bg pdf-modal" id="pdfModal">
   <div class="modal">
@@ -4062,6 +4064,77 @@ function saveRecurAndApply(){
   closeRecurM();
   if(applied&&view==='page'&&page&&curId===page.id)renderPage();
   toast(applied?'저장됨 · 오늘 할 일에 반영':'반복 할일 저장됨');
+}
+
+// ══════════════════════════════════════════
+// 회의 기록 (액션아이템 → 할 일)
+// ══════════════════════════════════════════
+let _meet={actions:[]};
+function openMeetingM(){
+  _meet={actions:[{id:gid(),text:'',toTodo:true}]};
+  let h='<h3>🤝 회의 기록</h3>';
+  h+='<label>제목</label><input type="text" id="meetTitle" placeholder="예: IDP 주간보고">';
+  h+='<label>참석자</label><input type="text" id="meetAttendees" placeholder="쉼표로 구분 (예: 예성빈, 장다영)">';
+  h+='<label>안건 (한 줄에 하나)</label><textarea id="meetAgenda" rows="3" placeholder="안건을 줄바꿈으로 입력"></textarea>';
+  h+='<label>결정사항 (한 줄에 하나)</label><textarea id="meetDecisions" rows="3" placeholder="결정된 내용을 줄바꿈으로 입력"></textarea>';
+  h+='<label>액션 아이템 (체크 시 오늘 할 일로 추가)</label><div id="meetActionList"></div>';
+  h+='<button onclick="meetAddAction()" style="width:100%;padding:8px;border-radius:8px;border:1px dashed var(--accent);background:none;color:var(--accent);cursor:pointer;font-size:12px;margin-top:4px">＋ 액션 추가</button>';
+  h+='<div class="modal-acts"><button onclick="closeMeetingM()">취소</button><button class="pri" onclick="saveMeeting()">저장</button></div>';
+  document.getElementById('meetForm').innerHTML=h;
+  renderMeetActions();
+  document.getElementById('meetModal').classList.add('show');
+  if(typeof closeMobileSb==='function')closeMobileSb();
+}
+function closeMeetingM(){document.getElementById('meetModal').classList.remove('show')}
+function renderMeetActions(){
+  let h='';
+  _meet.actions.forEach(a=>{
+    h+='<div style="display:flex;gap:6px;align-items:center;margin-bottom:6px">';
+    h+='<input type="text" value="'+esc(a.text)+'" placeholder="액션 아이템" oninput="updMeetAction(\''+a.id+'\',this.value)" style="flex:1">';
+    h+='<label style="display:flex;align-items:center;gap:3px;font-size:11px;color:var(--dim);white-space:nowrap;margin:0"><input type="checkbox" '+(a.toTodo?'checked':'')+' onchange="toggleMeetAction(\''+a.id+'\')" style="width:auto"> 할일로</label>';
+    h+='<button class="del" onclick="meetDelAction(\''+a.id+'\')" style="padding:6px 9px">×</button>';
+    h+='</div>';
+  });
+  if(!_meet.actions.length)h='<div style="font-size:11px;color:var(--dim);padding:4px 0">액션 아이템이 없습니다.</div>';
+  document.getElementById('meetActionList').innerHTML=h;
+}
+function meetAddAction(){_meet.actions.push({id:gid(),text:'',toTodo:true});renderMeetActions()}
+function updMeetAction(id,val){const a=_meet.actions.find(x=>x.id===id);if(a)a.text=val}
+function toggleMeetAction(id){const a=_meet.actions.find(x=>x.id===id);if(a)a.toTodo=!a.toTodo}
+function meetDelAction(id){_meet.actions=_meet.actions.filter(x=>x.id!==id);renderMeetActions()}
+function saveMeeting(){
+  const title=(document.getElementById('meetTitle').value||'').trim();
+  const attendees=(document.getElementById('meetAttendees').value||'').trim();
+  const agenda=(document.getElementById('meetAgenda').value||'').split('\n').map(s=>s.trim()).filter(Boolean);
+  const decisions=(document.getElementById('meetDecisions').value||'').split('\n').map(s=>s.trim()).filter(Boolean);
+  const actions=_meet.actions.map(a=>({text:(a.text||'').trim(),toTodo:a.toTodo})).filter(a=>a.text);
+  if(!title&&!agenda.length&&!decisions.length&&!actions.length){toast('내용을 입력하세요');return}
+  let page=pg();
+  if(!(page&&page.icon==='📋')){
+    const now=new Date();const WD=['일','월','화','수','목','금','토'];
+    const today=dF(now.getFullYear(),now.getMonth(),now.getDate());
+    const t=today+' ('+WD[now.getDay()]+')';
+    page=D.pages.find(p=>p.title===t&&p.icon==='📋');
+    if(!page){createDailyTodo();page=pg()}
+  }
+  if(!page){toast('페이지를 찾을 수 없습니다');return}
+  if(!Array.isArray(page.blocks))page.blocks=[];
+  const mb=[];
+  mb.push({id:gid(),type:'divider',content:''});
+  mb.push({id:gid(),type:'h2',content:'🤝 회의 · '+(title||'제목 없음')});
+  if(attendees)mb.push({id:gid(),type:'text',content:'👥 참석자: '+attendees});
+  if(agenda.length){mb.push({id:gid(),type:'text',content:'📌 안건'});agenda.forEach(x=>mb.push({id:gid(),type:'bullet',content:x}))}
+  if(decisions.length){mb.push({id:gid(),type:'text',content:'✅ 결정사항'});decisions.forEach(x=>mb.push({id:gid(),type:'bullet',content:x}))}
+  if(actions.length){mb.push({id:gid(),type:'text',content:'▶ 액션 아이템'});actions.forEach(x=>mb.push({id:gid(),type:'todo',content:x.text,done:false}))}
+  page.blocks.push(...mb);
+  const toTodos=actions.filter(a=>a.toTodo).map(a=>a.text);
+  let added=false;
+  if(toTodos.length)added=ensureDailyTodoItems(page,toTodos);
+  page.updatedAt=new Date().toISOString();
+  autoSave();
+  closeMeetingM();
+  if(view==='page'&&curId===page.id)renderPage();else openPg(page.id);
+  toast('회의 기록 저장'+(added?' · 액션 '+toTodos.length+'건 → 할 일':''));
 }
 
 function extractDailySectionTodos(page,sectionText,opts={}){
