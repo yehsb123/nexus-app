@@ -48,6 +48,9 @@ a{color:var(--accent);text-decoration:none}
 .sb.collapsed .sb-nav button{justify-content:center;padding:8px 0;font-size:14px}
 .sb.collapsed .sb-nav{padding:4px}
 .sb.collapsed #todoSection,.sb.collapsed #favSection,.sb.collapsed #projSection{display:none}
+.sb.collapsed #sbTrashWrap{padding:4px;border-top:1px solid var(--border)}
+.sb.collapsed #sbTrashWrap span{display:none!important}
+.sb.collapsed #navTrash{justify-content:center;padding:8px 0;font-size:14px}
 .sb.collapsed .sb-label{display:none}
 .sb-toggle{position:absolute;top:18px;right:-12px;width:24px;height:24px;border-radius:50%;border:1px solid var(--border);background:var(--card);color:var(--dim);cursor:pointer;font-size:11px;display:flex;align-items:center;justify-content:center;z-index:11;transition:all .15s;box-shadow:0 2px 8px rgba(0,0,0,0.3)}
 .sb-toggle:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
@@ -204,6 +207,10 @@ a{color:var(--accent);text-decoration:none}
 .multi-sel-bar .sel-del{background:#fff;color:var(--danger)}
 .multi-sel-bar .sel-copy{background:#fff;color:#111}
 .multi-sel-bar .sel-cancel{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.3)}
+.blk.blk-dragging{opacity:.4;border:2px dashed var(--accent)!important}
+.blk-drop-indicator{height:3px;background:var(--accent);border-radius:2px;margin:2px 0 2px 26px;transition:opacity .1s}
+.blk.blk-drag-over-top{border-top:3px solid var(--accent)!important}
+.blk.blk-drag-over-bottom{border-bottom:3px solid var(--accent)!important}
 .blk-actions{position:absolute;left:-24px;top:50%;transform:translateY(-50%);display:none;flex-direction:column;gap:1px;z-index:5}
 .blk:hover .blk-actions{display:flex}
 .blk-actions button{width:22px;height:18px;border:none;background:var(--card);color:var(--dim);cursor:pointer;font-size:10px;border-radius:3px;display:flex;align-items:center;justify-content:center;padding:0;transition:all .1s}
@@ -360,6 +367,18 @@ a{color:var(--accent);text-decoration:none}
 .drop-zone:hover,.drop-zone.drag-over{border-color:var(--accent);color:var(--accent);background:rgba(59,130,246,.05)}
 .drop-zone p{font-size:13px;margin-bottom:4px}
 .drop-zone small{font-size:10px}
+
+/* UI IMPROVEMENTS */
+/* todoSection 표시 */
+.blk+.blk:not([data-t="divider"]){border-top:1px solid rgba(255,255,255,0.03)}
+#navTrash:hover{background:var(--hover);color:var(--text)}
+#navTrash.active{background:linear-gradient(135deg,rgba(0,191,255,0.2),rgba(0,100,255,0.1));color:var(--cyan);font-weight:600;border-left:2px solid var(--cyan);box-shadow:0 0 12px rgba(0,212,255,0.15)}
+.sb-new-dropdown{position:absolute;top:100%;left:0;min-width:140px;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:4px;z-index:100;box-shadow:var(--shadow-menu);display:none}
+.sb-new-dropdown.open{display:block}
+.sb-new-dropdown button{display:block;width:100%;text-align:left;padding:6px 10px;background:none;border:none;color:var(--text);font-size:11px;cursor:pointer;border-radius:4px}
+.sb-new-dropdown button:hover{background:var(--hover)}
+.cal-cell .ev-overflow{font-size:10px;color:var(--dim);padding:2px 5px;cursor:pointer;text-align:center;border-radius:4px;transition:background .1s}
+.cal-cell .ev-overflow:hover{background:rgba(255,255,255,0.06)}
 </style>
 </head>
 <body>
@@ -377,13 +396,13 @@ a{color:var(--accent);text-decoration:none}
   <div class="sb-nav">
     <button onclick="goHome()" id="navHome" class="active"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg> <span>대시보드</span></button>
     <button onclick="goCal()" id="navCal"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> <span>캘린더</span></button>
-    <button onclick="goTrash()" id="navTrash"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg> <span>휴지통</span><span id="trashCount" style="font-size:9px;margin-left:4px;opacity:.6"></span></button>
     <button class="sticky-btn" onclick="openSticky()">📌 <span>포스트잇</span></button>
   </div>
   <div id="todoSection" style="border-bottom:1px solid var(--border)">
     <div class="sb-section-hdr" onclick="toggleSbSection('todo')"><span class="s-arrow open" id="todoArrow">▶</span> 오늘 할 일</div>
     <div class="sb-section-body" id="todoBody" style="padding:0 8px 4px">
       <button onclick="createDailyTodo()" style="width:100%;padding:6px 10px;border-radius:6px;border:1px dashed var(--border);background:none;color:var(--accent);cursor:pointer;font-size:11px;text-align:left;display:flex;align-items:center;gap:6px;transition:all .12s"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg> <span>오늘 할 일</span></button>
+      <button onclick="openRecurM()" style="width:100%;padding:6px 10px;border-radius:6px;border:1px dashed var(--border);background:none;color:var(--purple);cursor:pointer;font-size:11px;text-align:left;display:flex;align-items:center;gap:6px;transition:all .12s;margin-top:4px">🔁 <span>반복 할일 관리</span></button>
       <div id="todoQuickList" style="margin-top:2px"></div>
     </div>
   </div>
@@ -395,8 +414,11 @@ a{color:var(--accent);text-decoration:none}
     <div class="sb-section-hdr" onclick="toggleSbSection('proj')"><span class="s-arrow open" id="projArrow">▶</span> 프로젝트</div>
     <div class="sb-section-body" id="projBody" style="padding:0 8px 4px"><div id="projectLinks"></div></div>
   </div>
-  <div class="sb-label" style="display:flex;align-items:center;justify-content:space-between;gap:4px">페이지 <span style="display:flex;gap:3px;margin-left:auto"><button onclick="newPage('memo')" style="background:var(--card);border:1px solid var(--border);color:var(--text);cursor:pointer;font-size:10px;padding:2px 6px;border-radius:4px" title="새 메모">📝+</button><button onclick="newWBS()" style="background:var(--card);border:1px solid var(--border);color:var(--text);cursor:pointer;font-size:10px;padding:2px 6px;border-radius:4px" title="새 WBS">📋+</button><button onclick="addFolder()" style="background:var(--card);border:1px solid var(--border);color:var(--text);cursor:pointer;font-size:10px;padding:2px 6px;border-radius:4px" title="새 폴더">📁+</button></span></div>
+  <div class="sb-label" style="display:flex;align-items:center;justify-content:space-between;gap:4px">페이지 <span style="position:relative;margin-left:auto"><button onclick="toggleNewDropdown(event)" style="background:var(--card);border:1px solid var(--border);color:var(--text);cursor:pointer;font-size:12px;padding:2px 8px;border-radius:4px;font-weight:700" title="새로 만들기">+</button><div class="sb-new-dropdown" id="newDropdown"><button onclick="newPage('memo');closeNewDropdown()">📝 새 메모</button><button onclick="newWBS();closeNewDropdown()">📋 새 WBS</button><button onclick="addFolder();closeNewDropdown()">📁 새 폴더</button></div></span></div>
   <div class="pg-list" id="pgList"></div>
+  <div id="sbTrashWrap" style="margin-top:auto;padding:4px 8px 8px;border-top:1px solid var(--border)">
+    <button onclick="goTrash()" id="navTrash" style="width:100%;padding:8px 10px;border-radius:6px;border:none;background:none;color:var(--dim);cursor:pointer;font-size:12px;text-align:left;display:flex;align-items:center;gap:8px;transition:all .12s;margin-bottom:0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg> <span>휴지통</span><span id="trashCount" style="font-size:9px;margin-left:4px;opacity:.6"></span></button>
+  </div>
 </div>
 
 <div class="main">
@@ -433,6 +455,7 @@ a{color:var(--accent);text-decoration:none}
 <div class="bmenu" id="bmenu" style="display:none"></div>
 <div class="ctx-menu" id="ctxMenu" style="display:none"></div>
 <div class="modal-bg" id="evtModal"><div class="modal" id="evtForm"></div></div>
+<div class="modal-bg" id="recurModal"><div class="modal" id="recurForm"></div></div>
 <div class="modal-bg" id="icoModal"><div class="modal" style="max-width:420px"><h3>아이콘 선택</h3><div class="ico-grid" id="icoGrid"></div></div></div>
 <div class="modal-bg pdf-modal" id="pdfModal">
   <div class="modal">
@@ -520,7 +543,7 @@ const ICON_GROUPS={
 const ICONS=Object.values(ICON_GROUPS).flat();
 const BT=[
   {t:'text',l:'텍스트',h:'일반'},{t:'h1',l:'제목1',h:'큰'},{t:'h2',l:'제목2',h:'중간'},{t:'h3',l:'제목3',h:'작은'},
-  {t:'bullet',l:'목록',h:'불릿'},{t:'todo',l:'할 일',h:'체크'},{t:'quote',l:'인용',h:'인용문'},
+  {t:'bullet',l:'목록',h:'불릿'},{t:'todo',l:'☑ 체크박스',h:'체크'},{t:'quote',l:'인용',h:'인용문'},
   {t:'code',l:'코드',h:'코드'},{t:'callout',l:'콜아웃',h:'강조'},{t:'toggle',l:'▶ 토글',h:'접기/펼치기'},{t:'image',l:'🖼 이미지',h:'사진'},{t:'divider',l:'구분선',h:'───'}];
 
 function gid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
@@ -612,13 +635,9 @@ async function init(){
   else if(lastView==='trash'){goTrash()}
   else{goHome()}
   if(D.claudeMd&&window.nexus?.claudeMdSave){window.nexus.claudeMdSave(D.claudeMd).catch(()=>{})}
-  // 오늘 일정이 있으면 데일리 자동 생성
+  // 매일 자동 데일리 생성 (미완료 할 일 이월 포함)
   setTimeout(()=>{
-    const now=new Date();
-    const today=dF(now.getFullYear(),now.getMonth(),now.getDate());
-    const hasEvents=(D.globalEvents||[]).some(e=>e.date===today);
-    const alreadyExists=D.pages.some(p=>p.icon==='📋'&&p.title&&p.title.startsWith(today));
-    if(hasEvents&&!alreadyExists)createDailyTodo();
+    createDailyTodo();
   },500);
 }
 function defaultData(){
@@ -652,9 +671,8 @@ function defaultData(){
 }
 
 // ══════════════════════════════════════════
-// NAV
+// NAV & STICKY
 // ══════════════════════════════════════════
-// ── 포스트잇 메모 ──
 let stickyCount=0;
 function openSticky(){
   if(!window.nexus?.stickyCreate){toast('앱을 재시작해주세요 (main.js 업데이트 필요)');return}
@@ -801,13 +819,11 @@ function updTrashCount(){
   if(el)el.textContent=(D.trash&&D.trash.length)?D.trash.length:'';
 }
 function openPg(id){view='page';curId=id;saveViewState();document.getElementById('navHome').classList.remove('active');document.getElementById('navCal').classList.remove('active');renderList();renderPage();
-  // 맨 아래로 스크롤 + 마지막 블록 포커스 (렌더링 완료 후)
+  // 맨 위로 스크롤
   requestAnimationFrame(()=>{setTimeout(()=>{
     const area=document.getElementById('area');
-    if(area)area.scrollTop=area.scrollHeight;
-    const blocks=document.querySelectorAll('#blocks .blk[contenteditable="true"]');
-    if(blocks.length){const last=blocks[blocks.length-1];last.focus();last.scrollIntoView({block:'end'})}
-  },200)});
+    if(area)area.scrollTop=0;
+  },100)});
 }
 function openProjectPages(projId){
   const r=D.relations||{};
@@ -843,6 +859,9 @@ function openProjectPages(projId){
   </div>`;
   renderList();
 }
+// ══════════════════════════════════════════
+// PAGE CRUD & SEARCH
+// ══════════════════════════════════════════
 function updTitle(){const p=pg();if(!p)return;p.title=document.getElementById('pgTitle').value;p.updatedAt=new Date().toISOString();autoSave();renderList()}
 function newPage(type,folderId){
   const icons={memo:'📝',sheet:'📊',calendar:'📅'};const now=new Date().toISOString();
@@ -894,7 +913,6 @@ function delPg(id,e){
   if(curId===id)goHome();else renderList();
   toast((pg.title||'페이지')+' → 휴지통');
 }
-// 초성 검색 유틸
 const CHO=['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
 function getCho(ch){const c=ch.charCodeAt(0);if(c<0xAC00||c>0xD7A3)return ch;return CHO[Math.floor((c-0xAC00)/588)];}
 function getChoStr(s){return[...s].map(getCho).join('');}
@@ -918,6 +936,9 @@ function matchSearch(text,q){
   }
   return false;
 }
+function toggleNewDropdown(e){e.stopPropagation();const dd=document.getElementById('newDropdown');dd.classList.toggle('open')}
+function closeNewDropdown(){document.getElementById('newDropdown').classList.remove('open')}
+document.addEventListener('click',function(){closeNewDropdown()});
 function filterPages(){
   const q=document.getElementById('search').value;
   if(!q){
@@ -948,6 +969,9 @@ function filterPages(){
     if(hasChild){const body=el.querySelector('.folder-body');if(body)body.classList.remove('collapsed')}
   });
 }
+// ══════════════════════════════════════════
+// SIDEBAR LIST & FOLDERS
+// ══════════════════════════════════════════
 function renderList(){
   updTrashCount();
   // 오늘 할 일 퀵리스트
@@ -1206,7 +1230,8 @@ function renderDash(){
 
   const upH=upcomingEvts.length?upcomingEvts.map(e=>`<div class="up-item" onclick="goCal()"><div class="up-dot ${e.priority||'default'}"></div><span class="up-title">${esc(e.title)}</span><span class="up-date">${e.date}</span></div>`).join(''):'<div style="padding:14px;color:var(--dim);font-size:12px">예정 일정 없음</div>';
 
-  a.innerHTML=`<div class="dash"><h2>👋 Nexus</h2>
+  const hour=now.getHours();const greeting=hour<6?'🌙 Good Night':hour<12?'☀️ Good Morning':hour<18?'🌤 Good Afternoon':'🌙 Good Evening';
+  a.innerHTML=`<div class="dash"><h2>${greeting}, <span style="color:var(--cyan)">${'Nexus'}</span></h2>
     <div class="stats">
       <div class="stat"><div class="num">${D.pages.length}</div><div class="lbl">전체</div></div>
       <div class="stat"><div class="num">${memos.length}</div><div class="lbl">메모</div></div>
@@ -1236,6 +1261,14 @@ function renderDash(){
   // CLAUDE.md 로드 + 포스트잇 로드
   loadClaudeMd();
   loadDashStickies();
+  // 숫자 카운트업 애니메이션
+  document.querySelectorAll('.stat .num').forEach(el=>{
+    const raw=el.textContent;
+    if(raw.includes('/'))return;
+    const target=parseInt(raw);if(isNaN(target))return;
+    let cur=0;const step=Math.max(1,Math.ceil(target/20));
+    const timer=setInterval(()=>{cur=Math.min(cur+step,target);el.textContent=cur;if(cur>=target)clearInterval(timer)},30);
+  });
 }
 
 // ── 포스트잇 대시보드 카드 ──
@@ -1494,7 +1527,9 @@ function openPageInTerm(){
   toast('터미널에서 "'+p.title+'" 열기');
 }
 
-// ── 즐겨찾기 ──
+// ══════════════════════════════════════════
+// FAVORITES & PAGE CONTEXT MENU
+// ══════════════════════════════════════════
 let pgClickTimer=null;
 function pgClick(e,pid){
   if(e.target.closest('.fav')||e.target.closest('.del'))return;
@@ -2058,6 +2093,69 @@ function wrapBlk(el,bid){
   return w;
 }
 
+// ── 블록 드래그 앤 드롭 (마우스 휠 클릭) ──
+let blkDragEl=null, blkDragBid=null, blkDragStartY=0;
+document.addEventListener('mousedown',e=>{
+  if(e.button!==1)return; // 휠 클릭만
+  const blk=e.target.closest('.blk');
+  if(!blk||!blk.dataset.bid)return;
+  e.preventDefault();
+  blkDragBid=blk.dataset.bid;
+  blkDragEl=blk.closest('[style*="position"]')||blk;
+  blkDragStartY=e.clientY;
+  blk.classList.add('blk-dragging');
+  document.body.style.cursor='grabbing';
+});
+document.addEventListener('mousemove',e=>{
+  if(!blkDragEl)return;
+  e.preventDefault();
+  // 드롭 위치 표시
+  document.querySelectorAll('.blk-drag-over-top,.blk-drag-over-bottom').forEach(el=>{
+    el.classList.remove('blk-drag-over-top','blk-drag-over-bottom');
+  });
+  const target=e.target.closest('.blk');
+  if(target&&target.dataset.bid&&target.dataset.bid!==blkDragBid){
+    const rect=target.getBoundingClientRect();
+    const mid=rect.top+rect.height/2;
+    if(e.clientY<mid)target.classList.add('blk-drag-over-top');
+    else target.classList.add('blk-drag-over-bottom');
+  }
+  // 블록 영역 자동 스크롤
+  const area=document.getElementById('area');
+  if(area){
+    const aRect=area.getBoundingClientRect();
+    if(e.clientY<aRect.top+40)area.scrollTop-=6;
+    if(e.clientY>aRect.bottom-40)area.scrollTop+=6;
+  }
+});
+document.addEventListener('mouseup',e=>{
+  if(!blkDragEl)return;
+  document.body.style.cursor='';
+  // 드롭 대상 찾기
+  const overTop=document.querySelector('.blk-drag-over-top');
+  const overBottom=document.querySelector('.blk-drag-over-bottom');
+  document.querySelectorAll('.blk-dragging,.blk-drag-over-top,.blk-drag-over-bottom').forEach(el=>{
+    el.classList.remove('blk-dragging','blk-drag-over-top','blk-drag-over-bottom');
+  });
+  const targetBid=(overTop||overBottom)?.dataset.bid;
+  if(targetBid&&targetBid!==blkDragBid){
+    const p2=pg();if(p2){
+      const fromIdx=p2.blocks.findIndex(b=>b.id===blkDragBid);
+      let toIdx=p2.blocks.findIndex(b=>b.id===targetBid);
+      if(fromIdx>=0&&toIdx>=0){
+        const [moved]=p2.blocks.splice(fromIdx,1);
+        toIdx=p2.blocks.findIndex(b=>b.id===targetBid);
+        if(overBottom)toIdx++;
+        p2.blocks.splice(toIdx,0,moved);
+        p2.updatedAt=new Date().toISOString();autoSave();renderMemo(p2);
+      }
+    }
+  }
+  blkDragEl=null;blkDragBid=null;
+});
+// 휠 클릭 기본 동작(자동스크롤) 방지
+document.addEventListener('auxclick',e=>{if(e.button===1&&e.target.closest('.blk'))e.preventDefault()});
+
 function moveBlk(bid,dir){
   const p2=pg();if(!p2)return;
   const idx=p2.blocks.findIndex(b=>b.id===bid);
@@ -2307,9 +2405,10 @@ function saveRecordingAsBlocks(text,audioInfo){
   toast('녹음 기록 저장 완료');
 }
 
+// ══════════════════════════════════════════
+// BLOCK MULTI-SELECT & CONTEXT MENU
+// ══════════════════════════════════════════
 function addBlk(type){const p2=pg(),b={id:gid(),type,content:''};p2.blocks.push(b);p2.updatedAt=new Date().toISOString();autoSave();const el=mkBlk(b);document.getElementById('blocks').appendChild(el);if(type!=='divider'){el.focus();el.scrollIntoView({behavior:'smooth',block:'nearest'})}}
-
-// ── 여러 블록 선택 + 일괄 작업 ──
 let multiSelStart=null;
 
 function updateSelBar(){
@@ -2336,10 +2435,8 @@ function multiCopy(){
   const text=Array.from(selected).map(b=>{
     const clone=b.cloneNode(true);const acts=clone.querySelector('.blk-actions');if(acts)acts.remove();return clone.textContent;
   }).join('\n');
-  if(window.nexus)window.nexus.copyText(text);
-  else navigator.clipboard.writeText(text);
+  try{if(window.nexus&&window.nexus.copyText)window.nexus.copyText(text);else navigator.clipboard.writeText(text)}catch(e){navigator.clipboard.writeText(text).catch(()=>{})}
   toast(selected.length+'개 복사됨');
-  multiClear();
 }
 
 function multiDelete(){
@@ -2410,7 +2507,6 @@ document.addEventListener('click',e=>{
 document.addEventListener('keydown',e=>{
   const selected=document.querySelectorAll('.blk.multi-sel');
   if(selected.length>1){
-    if(e.ctrlKey&&e.key==='c'){e.preventDefault();multiCopy()}
     if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();multiDelete()}
   }
   if(e.key==='Escape'){
@@ -2419,9 +2515,57 @@ document.addEventListener('keydown',e=>{
   }
 });
 function rmBlk(bid){const p2=pg();if(p2.blocks.length<=1)return;p2.blocks.splice(p2.blocks.findIndex(b=>b.id===bid),1);p2.updatedAt=new Date().toISOString();save();renderMemo(p2)}
+function splitBlkLines(bid){
+  const p2=pg();if(!p2)return;
+  const idx=p2.blocks.findIndex(b=>b.id===bid);if(idx<0)return;
+  const blk=p2.blocks[idx];
+  // HTML에서 텍스트 추출 (div/br/p 기준으로 줄 분리)
+  const tmp=document.createElement('div');
+  tmp.innerHTML=(blk.html||blk.content||'').replace(/<br\s*\/?>/gi,'\n').replace(/<\/(div|p|li)>/gi,'\n');
+  const text=tmp.textContent||tmp.innerText||'';
+  const lines=text.split(/\n/).map(l=>l.trim()).filter(Boolean);
+  if(lines.length<=1){toast('분리할 줄이 없습니다');return}
+  const bt=blk.type||'text';
+  const newBlocks=lines.map(l=>({id:gid(),type:bt,content:l,done:false}));
+  p2.blocks.splice(idx,1,...newBlocks);
+  p2.updatedAt=new Date().toISOString();autoSave();renderMemo(p2);
+  toast(lines.length+'개 블록으로 분리');
+}
+function doPasteBlocks(el,text){
+  const lines=text.split(/\r?\n/);
+  const bid=el.dataset.bid;
+  const p2=pg();if(!p2)return;
+  const idx=p2.blocks.findIndex(b=>b.id===bid);if(idx<0)return;
+  const blk=p2.blocks[idx];
+  const bt=['todo','bullet'].includes(blk.type)?blk.type:'text';
+  if(lines.length<=1){
+    // 한 줄이면 현재 블록 끝에 추가
+    blk.content=(blk.content||'')+text;
+    blk.html=null;
+    p2.updatedAt=new Date().toISOString();autoSave();renderMemo(p2);
+    return;
+  }
+  // 여러 줄이면 첫 줄은 현재 블록에, 나머지는 새 블록
+  if(lines[0].trim()){blk.content=(blk.content||'')+lines[0];blk.html=null}
+  const newBlocks=lines.slice(1).filter(l=>l.trim()).map(l=>({id:gid(),type:bt,content:l,done:false}));
+  if(newBlocks.length){
+    p2.blocks.splice(idx+1,0,...newBlocks);
+  }
+  p2.updatedAt=new Date().toISOString();autoSave();renderMemo(p2);
+  if(newBlocks.length)setTimeout(()=>{const last=document.querySelector(`[data-bid="${newBlocks[newBlocks.length-1].id}"]`);if(last)last.focus()},50);
+}
 function showBM(anchor,bid){const m=document.getElementById('bmenu'),r=anchor.getBoundingClientRect();m.style.display='block';m.style.left=Math.min(r.left,innerWidth-200)+'px';m.style.top=Math.min(r.bottom+4,innerHeight-300)+'px';m.innerHTML=BT.map(t=>`<button onmousedown="chgBT('${bid}','${t.t}')">${t.l}<span class="hint">${t.h}</span></button>`).join('');setTimeout(()=>document.addEventListener('click',hideBM,{once:true}),10)}
 function hideBM(){document.getElementById('bmenu').style.display='none'}
 function chgBT(bid,type){const p2=pg(),b=p2.blocks.find(x=>x.id===bid);if(!b)return;b.type=type;p2.updatedAt=new Date().toISOString();autoSave();hideBM();renderMemo(p2);const el=document.querySelector(`[data-bid="${bid}"]`);if(el?.contentEditable==='true')el.focus()}
+function multiChgType(type){
+  const selected=document.querySelectorAll('.blk.multi-sel');
+  const ids=Array.from(selected).map(b=>b.dataset.bid).filter(Boolean);
+  const p2=pg();if(!p2)return;
+  ids.forEach(id=>{const b=p2.blocks.find(x=>x.id===id);if(b)b.type=type});
+  p2.updatedAt=new Date().toISOString();autoSave();renderMemo(p2);
+  toast(ids.length+'개 블록 타입 변경');
+  multiClear();
+}
 
 // ── 블록 우클릭 컨텍스트 메뉴 ──
 function hideCtx(){document.getElementById('ctxMenu').style.display='none'}
@@ -2429,9 +2573,23 @@ function showCtxMenu(e,bid){
   e.preventDefault();
   hideCtx();hideBM();
   const p2=pg();if(!p2)return;
+  const m=document.getElementById('ctxMenu');
+  // 다중 선택 상태면 일괄 메뉴
+  const multiSel=document.querySelectorAll('.blk.multi-sel');
+  if(multiSel.length>1){
+    const ids=Array.from(multiSel).map(b=>b.dataset.bid).filter(Boolean);
+    let html='<div class="ctx-section">선택된 '+ids.length+'개 블록</div>';
+    html+=BT.map(t=>`<button onclick="multiChgType('${t.t}');hideCtx()">${t.l} 으로 일괄 변경</button>`).join('');
+    html+='<div class="ctx-divider"></div>';
+    html+=`<button onclick="multiCopy();hideCtx()">📋 복사</button>`;
+    html+=`<button onclick="multiDelete();hideCtx()" class="ctx-danger">🗑 일괄 삭제</button>`;
+    m.innerHTML=html;
+    m.style.display='block';m.style.left=Math.min(e.clientX,innerWidth-220)+'px';m.style.top=Math.min(e.clientY,innerHeight-300)+'px';
+    setTimeout(()=>document.addEventListener('click',hideCtx,{once:true}),10);
+    return;
+  }
   const idx=p2.blocks.findIndex(b=>b.id===bid);
   const blk=p2.blocks[idx];if(!blk)return;
-  const m=document.getElementById('ctxMenu');
   const typeLabels={text:'텍스트',h1:'제목1',h2:'제목2',h3:'제목3',bullet:'목록',todo:'할 일',quote:'인용',code:'코드',callout:'콜아웃',image:'이미지',divider:'구분선'};
   let html='<div class="ctx-section">블록 타입 변경</div>';
   html+=BT.map(t=>{
@@ -2439,20 +2597,12 @@ function showCtxMenu(e,bid){
     return `<button onclick="chgBT('${bid}','${t.t}');hideCtx()"${active}>${t.l}<span class="ctx-hint">${t.h}</span></button>`;
   }).join('');
   html+='<div class="ctx-divider"></div>';
-  html+='<div class="ctx-section">위에 삽입</div>';
-  html+='<div style="display:flex;flex-wrap:wrap;gap:2px;padding:2px 4px">';
-  html+=BT.map(t=>`<button style="flex:0 0 auto;padding:4px 7px;font-size:11px" onclick="insertBlkAt(${idx},'${t.t}');hideCtx()" title="${t.h}">${t.l}</button>`).join('');
-  html+='</div>';
-  html+='<div class="ctx-section">아래에 삽입</div>';
-  html+='<div style="display:flex;flex-wrap:wrap;gap:2px;padding:2px 4px">';
-  html+=BT.map(t=>`<button style="flex:0 0 auto;padding:4px 7px;font-size:11px" onclick="insertBlkAt(${idx+1},'${t.t}');hideCtx()" title="${t.h}">${t.l}</button>`).join('');
-  html+='</div>';
-  html+='<div class="ctx-divider"></div>';
   html+='<div class="ctx-section">편집</div>';
   html+=`<button onclick="dupBlk('${bid}');hideCtx()">📋 복제</button>`;
   html+=`<button onclick="moveBlk('${bid}','up');hideCtx()">⬆ 위로 이동</button>`;
   html+=`<button onclick="moveBlk('${bid}','down');hideCtx()">⬇ 아래로 이동</button>`;
   html+=`<button onclick="wrapInColumns('${bid}');hideCtx()">◫ 컬럼 추가</button>`;
+  html+=`<button onclick="splitBlkLines('${bid}');hideCtx()">↕ 줄 분리</button>`;
   html+='<div class="ctx-divider"></div>';
   html+=`<button class="ctx-danger" onclick="rmBlk('${bid}');hideCtx()">🗑 삭제</button>`;
   m.innerHTML=html;
@@ -3446,7 +3596,7 @@ function renderCal(p){
   h+='</div>';a.innerHTML=h;
 }
 function dF(y,m,d){const dt=new Date(y,m,d);return `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`}
-function eFor(p,dt){return(p.events||[]).filter(e=>{const start=e.date;const end=e.endDate||e.date;return dt>=start&&dt<=end}).map(e=>`<div class="ev ${e.priority||'default'}" onclick="event.stopPropagation();editEv('${e.id}')" title="클릭하여 수정"><span>${esc(e.title)}</span><span class="ev-btn" onclick="event.stopPropagation();editEv('${e.id}')">✏</span></div>`).join('')}
+function eFor(p,dt){const evts=(p.events||[]).filter(e=>{const start=e.date;const end=e.endDate||e.date;return dt>=start&&dt<=end});const maxShow=3;const shown=evts.slice(0,evts.length>maxShow?2:maxShow);let h=shown.map(e=>`<div class="ev ${e.priority||'default'}" onclick="event.stopPropagation();editEv('${e.id}')" title="클릭하여 수정"><span>${esc(e.title)}</span><span class="ev-btn" onclick="event.stopPropagation();editEv('${e.id}')">✏</span></div>`).join('');if(evts.length>maxShow)h+=`<div class="ev-overflow">+${evts.length-2}개 더</div>`;return h}
 function calP(){calM--;if(calM<0){calM=11;calY--}if(view==='cal')renderGlobalCal();else renderCal(pg())}
 function calN(){calM++;if(calM>11){calM=0;calY++}if(view==='cal')renderGlobalCal();else renderCal(pg())}
 function calT(){const n=new Date();calY=n.getFullYear();calM=n.getMonth();if(view==='cal')renderGlobalCal();else renderCal(pg())}
@@ -3468,14 +3618,14 @@ function renderGlobalCal(){
   const first=new Date(calY,calM,1),last=new Date(calY,calM+1,0),sd=first.getDay();
   const ts=dF(now.getFullYear(),now.getMonth(),now.getDate());
   const totalCells=42;const pl=new Date(calY,calM,0);
-  function gEvHtml(dt){return allEvts.filter(e=>{
+  function gEvHtml(dt){const evts=allEvts.filter(e=>{
     const start=e.date;const end=e.endDate||e.date;
     return dt>=start&&dt<=end;
-  }).map(e=>{
+  });const maxShow=3;const shown=evts.slice(0,evts.length>maxShow?2:evts.length);let h2=shown.map(e=>{
     const c=evtColor(e.color);
     const time=e.startTime?`<span style="font-size:9px;opacity:.7">${e.startTime}</span> `:'';
     return`<div class="ev" style="background:${c}22;color:${c};border-left:2px solid ${c}" onclick="event.stopPropagation();editGEv('${e.id}')">${time}<span>${esc(e.title)}</span></div>`;
-  }).join('')}
+  }).join('');if(evts.length>maxShow)h2+=`<div class="ev-overflow">+${evts.length-2}개 더</div>`;return h2}
   // 이전 달
   for(let i=sd-1;i>=0;i--){const d=pl.getDate()-i;const dt=dF(calY,calM-1,d);const dow=(sd-1-i)%7;h+=`<div class="cal-cell other ${dow===0?'sun':dow===6?'sat':''}" onclick="openGEvM('${dt}')"><div class="dn">${d}</div>${gEvHtml(dt)}</div>`}
   // 현재 달
@@ -3695,7 +3845,9 @@ async function gcalDeleteEvent(gcalEventId){
   await window.nexus.gcalDeleteEvent(gcalEventId);
 }
 
-// ── 장소 자동완성 + 지도 ──
+// ══════════════════════════════════════════
+// LOCATION & CONTACTS
+// ══════════════════════════════════════════
 function getKnownLocations(){
   const set=new Set();
   (D.globalEvents||[]).forEach(e=>{if(e.location)set.add(e.location)});
@@ -3794,6 +3946,9 @@ function renderAttendeeList(){
   }).join('');
 }
 
+// ══════════════════════════════════════════
+// EVENT CRUD & DAILY TODO
+// ══════════════════════════════════════════
 function addDaysToDateStr(dateStr,days){
   const parts=(dateStr||'').split('-').map(Number);
   if(parts.length!==3||parts.some(n=>!Number.isFinite(n)))return dateStr||'';
@@ -3857,6 +4012,58 @@ function saveEv(eid){const p=pg(),t=document.getElementById('evT').value.trim();
 function delEv(eid){const p=pg();p.events=(p.events||[]).filter(e=>e.id!==eid);p.updatedAt=new Date().toISOString();autoSave();closeEvM();renderCal(p);toast('삭제')}
 function closeEvM(){document.getElementById('evtModal').classList.remove('show')}
 
+// ══════════════════════════════════════════
+// 반복 할일 (요일별 자동 생성)
+// ══════════════════════════════════════════
+function getRecurringForDay(dow){
+  return (D.recurringTodos||[]).filter(r=>Array.isArray(r.days)&&r.days.includes(dow)&&(r.content||'').trim()).map(r=>r.content.trim());
+}
+function openRecurM(){
+  if(!D.recurringTodos)D.recurringTodos=[];
+  renderRecurForm();
+  document.getElementById('recurModal').classList.add('show');
+  if(typeof closeMobileSb==='function')closeMobileSb();
+}
+function closeRecurM(){document.getElementById('recurModal').classList.remove('show')}
+function renderRecurForm(){
+  const WD=['일','월','화','수','목','금','토'];
+  const rules=D.recurringTodos||[];
+  let h='<h3>🔁 반복 할일 관리</h3>';
+  h+='<div style="font-size:11px;color:var(--dim);margin-bottom:12px;line-height:1.5">지정한 요일마다 그날 데일리의 "✅ 할 일"에 체크박스로 자동 생성됩니다. (예: 월 = 주간보고)</div>';
+  if(!rules.length)h+='<div style="font-size:12px;color:var(--dim);padding:10px 0;text-align:center">아직 반복 할일이 없습니다. 아래 버튼으로 추가하세요.</div>';
+  rules.forEach(r=>{
+    h+='<div style="border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:8px">';
+    h+='<div style="display:flex;gap:6px;align-items:center;margin-bottom:8px"><input type="text" value="'+esc(r.content)+'" placeholder="반복할 할일 내용" oninput="updRecurContent(\''+r.id+'\',this.value)" style="flex:1"><button class="del" onclick="delRecurRule(\''+r.id+'\')" style="padding:8px 10px;white-space:nowrap">삭제</button></div>';
+    h+='<div style="display:flex;gap:4px">';
+    for(let d=0;d<7;d++){
+      const on=Array.isArray(r.days)&&r.days.includes(d);
+      h+='<button onclick="toggleRecurDay(\''+r.id+'\','+d+')" style="flex:1;padding:7px 0;border-radius:6px;border:1px solid '+(on?'var(--accent)':'var(--border)')+';background:'+(on?'var(--accent)':'transparent')+';color:'+(on?'#fff':'var(--dim)')+';cursor:pointer;font-size:12px;font-weight:700">'+WD[d]+'</button>';
+    }
+    h+='</div></div>';
+  });
+  h+='<button onclick="addRecurRule()" style="width:100%;padding:9px;border-radius:8px;border:1px dashed var(--accent);background:none;color:var(--accent);cursor:pointer;font-size:12px;margin-top:2px">＋ 새 반복 추가</button>';
+  h+='<div class="modal-acts"><button onclick="closeRecurM()">닫기</button><button class="pri" onclick="saveRecurAndApply()">저장 & 오늘 적용</button></div>';
+  document.getElementById('recurForm').innerHTML=h;
+}
+function addRecurRule(){if(!D.recurringTodos)D.recurringTodos=[];D.recurringTodos.push({id:gid(),content:'',days:[]});renderRecurForm()}
+function updRecurContent(id,val){const r=(D.recurringTodos||[]).find(x=>x.id===id);if(r)r.content=val}
+function toggleRecurDay(id,d){const r=(D.recurringTodos||[]).find(x=>x.id===id);if(!r)return;if(!Array.isArray(r.days))r.days=[];const i=r.days.indexOf(d);if(i>=0)r.days.splice(i,1);else r.days.push(d);r.days.sort();renderRecurForm()}
+function delRecurRule(id){D.recurringTodos=(D.recurringTodos||[]).filter(x=>x.id!==id);renderRecurForm()}
+function saveRecurAndApply(){
+  D.recurringTodos=(D.recurringTodos||[]).filter(r=>(r.content||'').trim()&&Array.isArray(r.days)&&r.days.length);
+  const now=new Date();
+  const today=dF(now.getFullYear(),now.getMonth(),now.getDate());
+  const WD=['일','월','화','수','목','금','토'];
+  const title=today+' ('+WD[now.getDay()]+')';
+  const page=D.pages.find(p=>p.title===title&&p.icon==='📋');
+  let applied=false;
+  if(page)applied=ensureDailyTodoItems(page,getRecurringForDay(now.getDay()),true);
+  autoSave();
+  closeRecurM();
+  if(applied&&view==='page'&&page&&curId===page.id)renderPage();
+  toast(applied?'저장됨 · 오늘 할 일에 반영':'반복 할일 저장됨');
+}
+
 function extractDailySectionTodos(page,sectionText,opts={}){
   if(!page||!Array.isArray(page.blocks))return[];
   const start=page.blocks.findIndex(b=>b.type==='h2'&&(b.content||'').includes(sectionText));
@@ -3865,7 +4072,7 @@ function extractDailySectionTodos(page,sectionText,opts={}){
   for(let i=start+1;i<page.blocks.length;i++){
     const b=page.blocks[i];
     if(b.type==='h2'||b.type==='divider')break;
-    if(b.type==='todo'&&(b.content||'').trim()&&(!opts.unfinishedOnly||!b.done))items.push(b.content.trim());
+    if(b.type==='todo'&&(b.content||'').trim()&&!b.recur&&(!opts.unfinishedOnly||!b.done))items.push(b.content.trim());
   }
   return items;
 }
@@ -3880,7 +4087,7 @@ function mergeUniqueTexts(...groups){
   return out;
 }
 
-function ensureDailyTodoItems(page,items){
+function ensureDailyTodoItems(page,items,recur){
   if(!page||!Array.isArray(page.blocks)||!items.length)return false;
   const start=page.blocks.findIndex(b=>b.type==='h2'&&(b.content||'').includes('할 일')&&!(b.content||'').includes('내일'));
   if(start<0)return false;
@@ -3889,7 +4096,7 @@ function ensureDailyTodoItems(page,items){
   const existing=new Set(page.blocks.slice(start+1,end).filter(b=>b.type==='todo').map(b=>(b.content||'').trim()).filter(Boolean));
   const add=items.filter(item=>!existing.has(item));
   if(!add.length)return false;
-  page.blocks.splice(end,0,...add.map(content=>({id:gid(),type:'todo',content,done:false})));
+  page.blocks.splice(end,0,...add.map(content=>({id:gid(),type:'todo',content,done:false,...(recur?{recur:true}:{})})));
   page.updatedAt=new Date().toISOString();
   return true;
 }
@@ -3910,10 +4117,15 @@ function ensureDailyTomorrowSection(page){
   return true;
 }
 
+function findLatestDaily(beforeDate){
+  return D.pages.filter(p=>p.icon==='📋'&&p.title&&/^\d{4}-\d{2}-\d{2}/.test(p.title))
+    .filter(p=>p.title.slice(0,10)<beforeDate)
+    .sort((a,b)=>b.title.slice(0,10).localeCompare(a.title.slice(0,10)))[0]||null;
+}
+
 function createDailyTodo(dateStr){
   const now=dateStr?new Date(dateStr+'T00:00:00'):new Date();
   const today=dF(now.getFullYear(),now.getMonth(),now.getDate());
-  const prevDate=addDaysToDateStr(today,-1);
   const weekdays=['일','월','화','수','목','금','토'];
   const dayName=weekdays[now.getDay()];
   const title=`${today} (${dayName})`;
@@ -3921,24 +4133,25 @@ function createDailyTodo(dateStr){
   // 이미 이날 데일리가 있으면 그 페이지로 이동
   const existing=D.pages.find(p=>p.title===title&&p.icon==='📋');
   if(existing){
-    // carry는 최초 1회만 실행 (이미 carry 완료된 페이지에 중복 추가 방지)
     if(!existing.carryDone){
-      const prevDaily=D.pages.find(p=>p.icon==='📋'&&p.title&&p.title.startsWith(prevDate));
+      const prevDaily=findLatestDaily(today);
       const carry=mergeUniqueTexts(
         extractDailySectionTodos(prevDaily,'할 일',{unfinishedOnly:true}),
         extractDailySectionTodos(prevDaily,'내일 할 것')
       );
       const addedTomorrowSection=ensureDailyTomorrowSection(existing);
       const addedCarryItems=ensureDailyTodoItems(existing,carry);
+      const dowE=new Date(today+'T00:00:00').getDay();
+      const addedRecur=ensureDailyTodoItems(existing,getRecurringForDay(dowE),true);
       existing.carryDone=true;
-      if(addedTomorrowSection||addedCarryItems)autoSave();
+      if(addedTomorrowSection||addedCarryItems||addedRecur)autoSave();
     }
     openPg(existing.id);return
   }
 
   // 해당 날짜 일정 가져오기
   const dayEvts=getGlobalEvents().filter(e=>e.date===today).sort((a,b)=>(a.startTime||'').localeCompare(b.startTime||''));
-  const prevDaily=D.pages.find(p=>p.icon==='📋'&&p.title&&p.title.startsWith(prevDate));
+  const prevDaily=findLatestDaily(today);
   const tomorrowCarry=mergeUniqueTexts(
     extractDailySectionTodos(prevDaily,'할 일',{unfinishedOnly:true}),
     extractDailySectionTodos(prevDaily,'내일 할 것')
@@ -3969,10 +4182,13 @@ function createDailyTodo(dateStr){
   }
   blocks.push({id:gid(),type:'divider',content:''});
 
-  // 할 일
+  // 할 일 (반복 할일 먼저, 그다음 어제 이월분)
   blocks.push({id:gid(),type:'h2',content:'✅ 할 일'});
-  if(tomorrowCarry.length)tomorrowCarry.forEach(content=>blocks.push({id:gid(),type:'todo',content,done:false}));
-  else blocks.push({id:gid(),type:'todo',content:'',done:false});
+  const recurToday=getRecurringForDay(now.getDay());
+  const todoSeen=new Set();
+  recurToday.forEach(content=>{if(content&&!todoSeen.has(content)){todoSeen.add(content);blocks.push({id:gid(),type:'todo',content,done:false,recur:true})}});
+  tomorrowCarry.forEach(content=>{if(content&&!todoSeen.has(content)){todoSeen.add(content);blocks.push({id:gid(),type:'todo',content,done:false})}});
+  if(!todoSeen.size)blocks.push({id:gid(),type:'todo',content:'',done:false});
   blocks.push({id:gid(),type:'divider',content:''});
 
   // 내일 할 것
@@ -4092,11 +4308,12 @@ function htmlViewerSavePage(){
   toast(title+' 페이지로 저장됨');
 }
 
+// ══════════════════════════════════════════
+// FILE IMPORT & DRAG/DROP
+// ══════════════════════════════════════════
 function openFileImport(){document.getElementById('fileImportModal').classList.add('show')}
 function closeFileImport(){document.getElementById('fileImportModal').classList.remove('show')}
 document.getElementById('fileImportModal').addEventListener('click',e=>{if(e.target.classList.contains('modal-bg'))closeFileImport()});
-
-// Drag & Drop
 const dz=document.getElementById('dropZone');
 dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('drag-over')});
 dz.addEventListener('dragleave',()=>dz.classList.remove('drag-over'));
@@ -4222,9 +4439,10 @@ function savePdfAsPage(){
   toast(title+' 저장 완료');
 }
 
-// ── Claude API ──
+// ══════════════════════════════════════════
+// CLAUDE API (LLM)
+// ══════════════════════════════════════════
 const CLAUDE_API_KEY=localStorage.getItem('nexus_api_key')||'';
-// API 키 설정: 브라우저 콘솔에서 localStorage.setItem('nexus_api_key','sk-ant-...') 실행
 
 async function llmReformat(){
   const text=document.getElementById('pdfExtractText').value;
@@ -4571,6 +4789,27 @@ document.addEventListener('keydown',e=>{
   if(e.ctrlKey&&(e.key==='r'||e.key==='R')){e.preventDefault();return}
   if(e.ctrlKey&&e.key==='z'){e.preventDefault();undo();return}
   if(e.ctrlKey&&e.shiftKey&&e.key==='Z'){e.preventDefault();redo();return}
+  // Ctrl+C: 선택 텍스트 복사
+  if(e.ctrlKey&&e.key==='c'){
+    const multiSel=document.querySelectorAll('.blk.multi-sel');
+    if(multiSel.length>1){e.preventDefault();multiCopy();return}
+    // 브라우저 기본 복사 동작에 맡김
+    return;
+  }
+  // Ctrl+V: 여러 줄이면 블록 분리
+  if(e.ctrlKey&&e.key==='v'){
+    const ae=document.activeElement;
+    if(ae&&ae.contentEditable==='true'&&ae.dataset.bid){
+      e.preventDefault();
+      let text='';
+      try{text=window.nexus?.pasteText?window.nexus.pasteText():''}catch(ex){}
+      if(!text){navigator.clipboard.readText().then(t=>{doPasteBlocks(ae,t)}).catch(()=>{});return}
+      doPasteBlocks(ae,text);
+    }
+    return;
+  }
+  // Ctrl+X: 잘라내기 — 브라우저 기본 동작에 맡김
+  if(e.ctrlKey&&e.key==='x'){return}
   if(e.ctrlKey&&e.key==='s'){e.preventDefault();save();toast('저장 완료')}
   if(e.ctrlKey&&e.key==='n'){e.preventDefault();newPage('memo')}
   // Ctrl+A: 현재 영역 내부만 전체 선택
@@ -4580,9 +4819,9 @@ document.addEventListener('keydown',e=>{
     if(ae&&ae.contentEditable==='true'){e.preventDefault();document.execCommand('selectAll');return}
     // 시트 셀 편집 중이면 해당 셀만 선택
     if(ae&&ae.tagName==='INPUT'&&ae.closest('.stbl')){e.preventDefault();ae.select();return}
-    // 그 외: area 영역만 선택
-    const area=document.getElementById('area');
-    if(area){e.preventDefault();const range=document.createRange();range.selectNodeContents(area);const sel=window.getSelection();sel.removeAllRanges();sel.addRange(range)}
+    // 그 외: blocks 영역만 선택 (toolbar 제외)
+    const blocks=document.getElementById('blocks');
+    if(blocks){e.preventDefault();const range=document.createRange();range.selectNodeContents(blocks);const sel=window.getSelection();sel.removeAllRanges();sel.addRange(range)}
   }
   if(e.ctrlKey&&e.key==='`'){e.preventDefault();toggleTerm();return}
   if(e.ctrlKey&&e.shiftKey&&e.key==='T'){e.preventDefault();addTermTab();return}
@@ -4716,7 +4955,9 @@ function renameTermTab(id,tabEl){
   });
 }
 
-// IPC 수신 (다중)
+// ══════════════════════════════════════════
+// IPC & TERMINAL RESIZE
+// ══════════════════════════════════════════
 if(window.nexus){
   window.nexus.onTermData((id,data)=>{const t=terms[id];if(t)t.term.write(data)});
   window.nexus.onTermExit(id=>{const t=terms[id];if(t){t.term.write('\r\n\x1b[31m세션 종료\x1b[0m\r\n');renderTermTabs()}});
@@ -4725,7 +4966,6 @@ if(window.nexus){
 // 전체 resize
 window.addEventListener('resize',()=>{Object.values(terms).forEach(t=>{t.fitAddon.fit();if(window.nexus){const d=t.fitAddon.proposeDimensions();if(d)window.nexus.termResize(Object.keys(terms).find(k=>terms[k]===t),d.cols,d.rows)}})});
 
-// Terminal resize drag
 (function(){
   const bar=document.getElementById('termBar');
   const wrap=document.getElementById('termWrap');
