@@ -4071,13 +4071,13 @@ function saveRecurAndApply(){
 // ══════════════════════════════════════════
 let _meet={actions:[]};
 function openMeetingM(){
-  _meet={actions:[{id:gid(),text:'',toTodo:true}]};
+  _meet={actions:[{id:gid(),text:''}]};
   let h='<h3>🤝 회의 기록</h3>';
   h+='<label>제목</label><input type="text" id="meetTitle" placeholder="예: IDP 주간보고">';
   h+='<label>참석자</label><input type="text" id="meetAttendees" placeholder="쉼표로 구분 (예: 예성빈, 장다영)">';
   h+='<label>안건 (한 줄에 하나)</label><textarea id="meetAgenda" rows="3" placeholder="안건을 줄바꿈으로 입력"></textarea>';
   h+='<label>결정사항 (한 줄에 하나)</label><textarea id="meetDecisions" rows="3" placeholder="결정된 내용을 줄바꿈으로 입력"></textarea>';
-  h+='<label>액션 아이템 (체크 시 오늘 할 일로 추가)</label><div id="meetActionList"></div>';
+  h+='<label>액션 아이템 (저장 시 모두 오늘 ✅ 할 일에 추가됩니다)</label><div id="meetActionList"></div>';
   h+='<button onclick="meetAddAction()" style="width:100%;padding:8px;border-radius:8px;border:1px dashed var(--accent);background:none;color:var(--accent);cursor:pointer;font-size:12px;margin-top:4px">＋ 액션 추가</button>';
   h+='<div class="modal-acts"><button onclick="closeMeetingM()">취소</button><button class="pri" onclick="saveMeeting()">저장</button></div>';
   document.getElementById('meetForm').innerHTML=h;
@@ -4091,23 +4091,21 @@ function renderMeetActions(){
   _meet.actions.forEach(a=>{
     h+='<div style="display:flex;gap:6px;align-items:center;margin-bottom:6px">';
     h+='<input type="text" value="'+esc(a.text)+'" placeholder="액션 아이템" oninput="updMeetAction(\''+a.id+'\',this.value)" style="flex:1">';
-    h+='<label style="display:flex;align-items:center;gap:3px;font-size:11px;color:var(--dim);white-space:nowrap;margin:0"><input type="checkbox" '+(a.toTodo?'checked':'')+' onchange="toggleMeetAction(\''+a.id+'\')" style="width:auto"> 할일로</label>';
     h+='<button class="del" onclick="meetDelAction(\''+a.id+'\')" style="padding:6px 9px">×</button>';
     h+='</div>';
   });
   if(!_meet.actions.length)h='<div style="font-size:11px;color:var(--dim);padding:4px 0">액션 아이템이 없습니다.</div>';
   document.getElementById('meetActionList').innerHTML=h;
 }
-function meetAddAction(){_meet.actions.push({id:gid(),text:'',toTodo:true});renderMeetActions()}
+function meetAddAction(){_meet.actions.push({id:gid(),text:''});renderMeetActions()}
 function updMeetAction(id,val){const a=_meet.actions.find(x=>x.id===id);if(a)a.text=val}
-function toggleMeetAction(id){const a=_meet.actions.find(x=>x.id===id);if(a)a.toTodo=!a.toTodo}
 function meetDelAction(id){_meet.actions=_meet.actions.filter(x=>x.id!==id);renderMeetActions()}
 function saveMeeting(){
   const title=(document.getElementById('meetTitle').value||'').trim();
   const attendees=(document.getElementById('meetAttendees').value||'').trim();
   const agenda=(document.getElementById('meetAgenda').value||'').split('\n').map(s=>s.trim()).filter(Boolean);
   const decisions=(document.getElementById('meetDecisions').value||'').split('\n').map(s=>s.trim()).filter(Boolean);
-  const actions=_meet.actions.map(a=>({text:(a.text||'').trim(),toTodo:a.toTodo})).filter(a=>a.text);
+  const actions=_meet.actions.map(a=>(a.text||'').trim()).filter(Boolean);
   if(!title&&!agenda.length&&!decisions.length&&!actions.length){toast('내용을 입력하세요');return}
   let page=pg();
   if(!(page&&page.icon==='📋')){
@@ -4125,9 +4123,9 @@ function saveMeeting(){
   if(attendees)mb.push({id:gid(),type:'text',content:'👥 참석자: '+attendees});
   if(agenda.length){mb.push({id:gid(),type:'text',content:'📌 안건'});agenda.forEach(x=>mb.push({id:gid(),type:'bullet',content:x}))}
   if(decisions.length){mb.push({id:gid(),type:'text',content:'✅ 결정사항'});decisions.forEach(x=>mb.push({id:gid(),type:'bullet',content:x}))}
-  if(actions.length){mb.push({id:gid(),type:'text',content:'▶ 액션 아이템'});actions.forEach(x=>mb.push({id:gid(),type:'todo',content:x.text,done:false}))}
+  if(actions.length)mb.push({id:gid(),type:'text',content:'▶ 액션 아이템 '+actions.length+'건 → ✅ 할 일'});
   page.blocks.push(...mb);
-  const toTodos=actions.filter(a=>a.toTodo).map(a=>a.text);
+  const toTodos=actions.slice();
   let added=false;
   if(toTodos.length)added=ensureDailyTodoItems(page,toTodos);
   page.updatedAt=new Date().toISOString();
